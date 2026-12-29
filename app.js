@@ -1,4 +1,5 @@
 import { newGame, roll, move, legalMoves, onTrack, trackIndex, isSafe, YARD, HOME, LAST_TRACK } from './engine.js';
+import { play, setMuted, unlock } from './sound.js';
 
 const $ = (selector) => document.querySelector(selector);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -263,6 +264,7 @@ async function walk(p, t, from, to) {
     pos += step;
     shown[p][t] = pos;
     layoutTokens();
+    if (step > 0) play('step');
     await sleep(140);
   }
 }
@@ -272,11 +274,13 @@ async function animate(events) {
     switch (e.type) {
       case 'banana':
         joke('banana', state.lucky, e.player);
+        play('banana');
         await walk(e.player, e.token, e.from, e.to);
         await sleep(1500);
         break;
       case 'helicopter':
         joke('helicopter', e.player);
+        play('helicopter');
         await sleep(700);
         shown[e.player][e.token] = e.to; // straight there, no squares involved
         layoutTokens();
@@ -285,12 +289,15 @@ async function animate(events) {
       case 'roll': {
         const die = $('#die');
         die.classList.add('rolling');
+        play('roll');
         for (let i = 0; i < 5; i++) { drawDie(1 + Math.floor(Math.random() * 6)); await sleep(90); }
         drawDie(e.die);
         die.classList.remove('rolling');
         if (e.rigged) {
           die.classList.toggle('blessed', e.rigged === 'blessed');
-          joke(e.die === 7 ? 'seven' : e.rigged, e.player);
+          const kind = e.die === 7 ? 'seven' : e.rigged;
+          joke(kind, e.player);
+          play(kind);
           await sleep(1300);
           die.classList.remove('blessed');
         } else {
@@ -304,6 +311,7 @@ async function animate(events) {
         break;
       case 'capture':
         joke(e.illegal ? 'safeCapture' : e.by === state.lucky ? 'luckyCapture' : 'capture', e.by, e.player);
+        play('capture');
         navigator.vibrate?.(80);
         shown[e.player][e.token] = YARD;
         layoutTokens();
@@ -312,6 +320,7 @@ async function animate(events) {
       case 'appeal':
       case 'locked':
         joke(e.type, e.player);
+        play(e.type);
         navigator.vibrate?.([60, 60, 60]);
         await sleep(900);
         shown[e.player][e.token] = YARD;
@@ -319,9 +328,11 @@ async function animate(events) {
         await sleep(1500);
         break;
       case 'win':
+        play('win');
         break;
       default: // threeSixes, threeSixesWaived, home, stuck, extraTurn
         joke(e.illegal ? 'overshoot' : e.type, e.player);
+        play(e.type === 'threeSixesWaived' ? 'extraTurn' : e.type);
         await sleep(1200);
     }
   }
@@ -401,6 +412,25 @@ $('#over').addEventListener('close', () => {
   showSetup();
 });
 $('#again').addEventListener('click', () => $('#over').close());
+
+// ---------- Sound ----------
+
+let muted = store.get('muted') ?? false;
+function showMuted() {
+  setMuted(muted);
+  $('#sound').textContent = muted ? '🔇' : '🔊';
+  $('#sound').setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off');
+}
+$('#sound').addEventListener('click', () => {
+  muted = !muted;
+  store.set('muted', muted);
+  showMuted();
+  unlock();
+});
+// Any tap will do, including after the phone has paused audio in the background.
+addEventListener('pointerup', unlock);
+addEventListener('click', unlock, { capture: true });
+showMuted();
 
 // ---------- Start ----------
 

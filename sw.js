@@ -2,7 +2,7 @@
 const PREFIX = 'biased-ludo-';
 const CACHE = `${PREFIX}v1`;
 const FILES = [
-  './', 'style.css', 'app.js', 'engine.js', 'manifest.webmanifest',
+  './', 'style.css', 'app.js', 'engine.js', 'sound.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
