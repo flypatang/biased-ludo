@@ -1,7 +1,7 @@
 # biased-ludo
 
 "Totally Fair Ludo": a joke ludo game for 2–4 players sharing one phone. One of
-them wins about 90% of the time. It is an installable web app, works offline, and
+them is invincible and always wins. It is an installable web app, works offline, and
 has no dependencies or build step.
 
 ## The secret
@@ -12,14 +12,17 @@ again to undo. The phone remembers the seat for next time.
 
 Once the game starts, all subtlety ends: you wear a crown, and
 
-- your die sometimes simply gives you the best number;
-- rivals' good rolls are sometimes "corrected";
-- capturing you backfires half the time;
-- rivals slip on bananas;
-- the three-sixes rule doesn't apply to you.
+- you can't be captured: anyone who tries goes back to the yard themselves;
+- nobody else can finish: their last door is locked until you've won;
+- your die sometimes gives you the best number, which may be a seven;
+- rivals' sixes sometimes turn out to be blank;
+- rivals slip on bananas, while you get helicopter rides;
+- the rules don't apply to you: safe squares aren't safe from you, you needn't roll
+  the exact number to get home, three sixes are fine, and sometimes your turn just
+  doesn't end.
 
-If no pawn is marked, the game really is fair. The odds are in `BIAS` at the top of
-`engine.js`.
+If no pawn is marked, the game really is fair. `BIAS` at the top of `engine.js`
+sets how quickly you win.
 
 ## Put it online
 

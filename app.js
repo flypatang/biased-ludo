@@ -175,7 +175,7 @@ function showGame() {
   drawBoard();
   layoutTokens();
   drawDie(state.die ?? 6);
-  say(state.lucky === null ? 'May the best player win.' : `All players are equal. ${nameOf(state.lucky)} is just more equal.`);
+  say(state.lucky === null ? 'May the best player win.' : `All players are equal. ${nameOf(state.lucky)} is just invincible.`);
   refresh();
   if (state.phase === 'over') showResult();
 }
@@ -184,7 +184,7 @@ const nameOf = (p) => (p === state.lucky ? `👑 ${state.players[p].name}` : sta
 const say = (text) => { $('#message').textContent = text; };
 
 function drawDie(n) {
-  const on = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n];
+  const on = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8], 7: [0, 2, 3, 4, 5, 6, 8] }[n];
   $('#die').replaceChildren(...Array.from({ length: 9 }, (_, i) => {
     const dot = document.createElement('i');
     if (on.includes(i)) dot.className = 'on';
@@ -215,11 +215,16 @@ function refresh() {
 
 const JOKES = {
   blessed: ['The die asked {me} what number they would like.', 'A completely natural {n}. Stop looking at me like that.', 'Physics makes an exception for {me}.', '{me} rolled a {n}. Skill, obviously.'],
-  jinxed: ['{me}’s first roll was “too good”. Corrected to a {n}.', 'That roll was a rehearsal. {me} gets a {n}.', 'The die sneezed. {me} gets a {n}.'],
+  seven: ['A SEVEN! {me} brought their own die.', 'Seven. Dice go up to seven now. Since when? Since {me}.', '{me} rolled a 7. Please stop counting the dots.'],
+  blank: ['{me} rolled a… blank? The dots fell off. How unfortunate.', 'A six! Sorry, a zero. {me} was holding it upside down.', '{me} hasn’t paid for the premium die. Zero.'],
+  helicopter: ['🚁 {lucky} doesn’t walk. Air support is here.', '🚁 The royal helicopter has arrived for {lucky}.'],
+  locked: ['🔒 {me} reached the last door. {lucky} changed the locks. Back to the yard!', '🚧 {me}’s home is closed for renovation until {lucky} wins. Back to the yard!'],
   banana: ['🍌 {victim} slipped on a banana {lucky} definitely didn’t drop.', '🍌 {victim} pays the {lucky} tax, in squares.', '🍌 Strong headwind for {victim}. Only {victim}.'],
-  appeal: ['⚖️ {lucky} appealed. The judge is {lucky}. {me} goes back to the yard!', '📺 VAR check: {me} captured too aggressively. Back to the yard!', '🛡️ {lucky} has diplomatic immunity. {me} is deported.'],
-  capturedLucky: ['😱 {me} captured {lucky}! This will be remembered.', '🚨 {me} captured {lucky}. The die has been informed.'],
+  appeal: ['⚖️ {lucky} appealed. The judge is {lucky}. {me} goes back to the yard!', '📺 VAR check: {me} captured too aggressively. Back to the yard!', '🛡️ {lucky} is invincible. {me} bounces off, all the way to the yard.', '🛡️ {lucky} has diplomatic immunity. {me} is deported.'],
   luckyCapture: ['{lucky} sent {victim} home. For their own good.', '{victim} was in {lucky}’s parking spot.'],
+  safeCapture: ['⭐ {victim} was on a safe square. {lucky} can’t read the signs.', '⭐ “Safe” is more of a suggestion. Goodbye, {victim}.'],
+  overshoot: ['🏠 {me} overshot home. Close enough! It counts.', '🏠 Exact rolls are for other people. {me} is home.'],
+  extraTurn: ['⏪ {me} isn’t finished. It’s {me}’s turn again.', '⏪ Next up: {me}! Again. Don’t check the rulebook.', '⏪ {me} ate the rulebook. Another turn!'],
   capture: ['{me} sent {victim} back to the yard!'],
   threeSixes: ['Three sixes! {me} forfeits the turn. Rules are rules.'],
   threeSixesWaived: ['Three sixes! The rule against that doesn’t apply to {me}.'],
@@ -253,6 +258,13 @@ async function animate(events) {
         await walk(e.player, e.token, e.from, e.to);
         await sleep(1500);
         break;
+      case 'helicopter':
+        joke('helicopter', e.player);
+        await sleep(700);
+        shown[e.player][e.token] = e.to; // straight there, no squares involved
+        layoutTokens();
+        await sleep(1500);
+        break;
       case 'roll': {
         const die = $('#die');
         die.classList.add('rolling');
@@ -261,7 +273,7 @@ async function animate(events) {
         die.classList.remove('rolling');
         if (e.rigged) {
           die.classList.toggle('blessed', e.rigged === 'blessed');
-          joke(e.rigged, e.player);
+          joke(e.die === 7 ? 'seven' : e.rigged, e.player);
           await sleep(1300);
           die.classList.remove('blessed');
         } else {
@@ -274,14 +286,15 @@ async function animate(events) {
         await walk(e.player, e.token, e.from, e.to);
         break;
       case 'capture':
-        joke(e.player === state.lucky ? 'capturedLucky' : e.by === state.lucky ? 'luckyCapture' : 'capture', e.by, e.player);
+        joke(e.illegal ? 'safeCapture' : e.by === state.lucky ? 'luckyCapture' : 'capture', e.by, e.player);
         navigator.vibrate?.(80);
         shown[e.player][e.token] = YARD;
         layoutTokens();
         await sleep(1300);
         break;
       case 'appeal':
-        joke('appeal', e.player);
+      case 'locked':
+        joke(e.type, e.player);
         navigator.vibrate?.([60, 60, 60]);
         await sleep(900);
         shown[e.player][e.token] = YARD;
@@ -290,9 +303,9 @@ async function animate(events) {
         break;
       case 'win':
         break;
-      default: // threeSixes, threeSixesWaived, home, stuck
-        joke(e.type, e.player);
-        await sleep(1000);
+      default: // threeSixes, threeSixesWaived, home, stuck, extraTurn
+        joke(e.illegal ? 'overshoot' : e.type, e.player);
+        await sleep(1200);
     }
   }
 }
@@ -351,20 +364,18 @@ $('#quit').addEventListener('click', () => {
 function showResult() {
   const { winner, lucky, players } = state;
   const dialog = $('#over');
-  dialog.querySelector('.trophy').textContent = lucky !== null && winner !== lucky ? '🚨' : '🏆';
-  dialog.querySelector('h2').textContent = lucky !== null && winner !== lucky ? 'Result under investigation' : `${nameOf(winner)} wins!`;
+  dialog.querySelector('h2').textContent = `${nameOf(winner)} wins!`;
   dialog.querySelector('.verdict').textContent =
-    lucky === null ? 'Fair and square, for once.'
-    : winner === lucky ? 'Nobody could have predicted this.'
-    : `${nameOf(winner)} appears to have won. ${nameOf(lucky)} keeps the moral victory, and the crown.`;
+    lucky === null ? 'Fair and square, for once.' : pick(['Nobody could have predicted this.', 'Undefeated. Undefeatable. Unbearable.', 'A close game, according to the winner.']);
+  dialog.querySelector('.sevens').hidden = lucky === null;
   dialog.querySelector('tbody').replaceChildren(...players.map((player, p) => {
     const row = document.createElement('tr');
     const share = player.rolls ? Math.round((player.sixes / player.rolls) * 100) : 0;
-    for (const text of [nameOf(p), player.rolls, `${player.sixes} (${share}%)`]) row.insertCell().textContent = text;
+    for (const text of [nameOf(p), player.rolls, `${player.sixes} (${share}%)`, ...(lucky === null ? [] : [player.sevens ?? 0])]) row.insertCell().textContent = text;
     return row;
   }));
   dialog.querySelector('.audit').textContent =
-    lucky === null ? 'No irregularities found.' : `No irregularities found. Audit carried out by ${nameOf(lucky)}.`;
+    lucky === null ? 'No irregularities found.' : `Sevens are perfectly normal. Audit carried out by ${nameOf(lucky)}.`;
   dialog.showModal();
 }
 
