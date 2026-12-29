@@ -1,4 +1,4 @@
-import { newGame, roll, move, legalMoves, onTrack, trackIndex, isSafe, YARD, HOME, LAST_TRACK } from './engine.js';
+import { newGame, roll, move, crown, legalMoves, onTrack, trackIndex, isSafe, YARD, HOME, LAST_TRACK } from './engine.js';
 import { play, setMuted, unlock } from './sound.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -60,14 +60,16 @@ function showFootnote() {
 
 // The secret handshake: hold a coloured pawn to make that seat the lucky one.
 // The whole left end of the row counts, because fingers are bigger than pawns.
+let holdTimer;
+const cancelHold = () => clearTimeout(holdTimer);
+// On window, because the held element may be re-rendered before the finger lifts.
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, cancelHold);
+
 function onLongPress(element, inZone, action) {
-  let timer;
-  const cancel = () => clearTimeout(timer);
   element.addEventListener('pointerdown', (e) => {
-    cancel();
-    if (inZone(e)) timer = setTimeout(action, 600);
+    cancelHold();
+    if (inZone(e)) holdTimer = setTimeout(action, 600, e.target);
   });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) element.addEventListener(type, cancel);
   // Stop the browser's own long-press handling from cancelling ours.
   element.addEventListener('touchstart', (e) => { if (inZone(e.touches[0])) e.preventDefault(); }, { passive: false });
   element.addEventListener('contextmenu', (e) => { if (inZone(e)) e.preventDefault(); });
@@ -213,6 +215,7 @@ function drawDie(n) {
 function refresh() {
   $('#players').replaceChildren(...state.players.map((player, p) => {
     const li = document.createElement('li');
+    li.dataset.player = p;
     li.style.setProperty('--c', COLOURS[player.colour]);
     if (p === state.turn) li.setAttribute('aria-current', 'true');
     const name = document.createElement('b');
@@ -242,6 +245,7 @@ const JOKES = {
   luckyCapture: ['{lucky} sent {victim} home. For their own good.', '{victim} was in {lucky}’s parking spot.'],
   safeCapture: ['⭐ {victim} was on a safe square. {lucky} can’t read the signs.', '⭐ “Safe” is more of a suggestion. Goodbye, {victim}.'],
   overshoot: ['🏠 {me} overshot home. Close enough! It counts.', '🏠 Exact rolls are for other people. {me} is home.'],
+  crown: ['👑 The crown now belongs to {me}. It was a landslide election with one voter.', '👑 Plot twist: {me} was the rightful ruler all along.', '👑 A peaceful transfer of power. All hail {me}!'],
   extraTurn: ['⏪ {me} isn’t finished. It’s {me}’s turn again.', '⏪ Next up: {me}! Again. Don’t check the rulebook.', '⏪ {me} ate the rulebook. Another turn!'],
   capture: ['{me} sent {victim} back to the yard!'],
   threeSixes: ['Three sixes! {me} forfeits the turn. Rules are rules.'],
@@ -327,6 +331,15 @@ async function animate(events) {
         layoutTokens();
         await sleep(1500);
         break;
+      case 'crown':
+        joke('crown', e.player);
+        play('blessed');
+        navigator.vibrate?.(40);
+        drawBoard(); // the crowns are painted on the tokens
+        layoutTokens();
+        refresh();
+        await sleep(1500);
+        break;
       case 'win':
         play('win');
         break;
@@ -362,6 +375,17 @@ async function perform(action) {
     else say(`${$('#message').textContent} Pick a token.`);
   }
 }
+
+// Hold a player's name box during the game to hand them the crown.
+onLongPress($('#players'), (e) => Boolean(e.target.closest('li')), async (target) => {
+  const player = Number(target.closest('li').dataset.player);
+  const playing = state;
+  while (busy) await sleep(50); // let the current move finish
+  if (state !== playing || $('#game').hidden || state.phase === 'over' || state.lucky === player) return;
+  setup.lucky = player; // remembered for the next game too
+  saveSetup();
+  perform(() => crown(state, player));
+});
 
 $('#die').addEventListener('click', () => {
   if (state.phase === 'roll') perform(() => roll(state));

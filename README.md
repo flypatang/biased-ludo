@@ -21,6 +21,9 @@ Once the game starts, all subtlety ends: you wear a crown, and
   the exact number to get home, three sixes are fine, and sometimes your turn just
   doesn't end.
 
+To move the crown during a game, **press and hold a player's name box** at the top of
+the screen. That seat is remembered for the next game too.
+
 If no pawn is marked, the game really is fair. `BIAS` at the top of `engine.js`
 sets how quickly you win.
 

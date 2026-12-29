@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, roll, move, legalMoves, HOME, YARD } from '../engine.js';
+import { newGame, roll, move, crown, legalMoves, HOME, YARD } from '../engine.js';
 
 const face = (n) => (n - 0.5) / 6;
 const script = (...values) => () => {
@@ -121,5 +121,36 @@ test('the lucky turn sometimes refuses to end', () => {
     roll(s, script(0.99, 0.99, face(2)));
     move(s, 0, script(luck));
     assert.deepEqual([s.turn, s.phase], [turn, 'roll']);
+  }
+});
+
+test('the crown can change hands mid-game, and invincibility goes with it', () => {
+  const s = newGame(['a', 'b'], 0);
+  s.turn = 1;
+  s.players[1].tokens = [HOME, HOME, HOME, 53];
+  crown(s, 1);
+  roll(s, script(0.99, 0.99, face(3)));
+  assert.equal(move(s, 3).at(-1).type, 'win');
+});
+
+test('losing the crown also loses a move only the crown allowed', () => {
+  const s = newGame(['a', 'b'], 0);
+  s.players[0].tokens = [HOME, HOME, YARD, 54];
+  roll(s, script(0.99, 0.99, face(5))); // overshoots home
+  assert.equal(s.phase, 'move');
+  crown(s, 1);
+  assert.deepEqual([s.turn, s.phase], [1, 'roll']);
+});
+
+test('games survive a constantly changing crown', () => {
+  for (let i = 0; i < 300; i++) {
+    const s = newGame(['a', 'b', 'c', 'd'], i % 4);
+    for (let n = 0; s.phase !== 'over'; n++) {
+      assert.ok(n < 5000);
+      if (n < 200 && Math.random() < 0.2) crown(s, Math.floor(Math.random() * 4));
+      if (s.phase === 'roll') roll(s);
+      else move(s, legalMoves(s)[0]);
+    }
+    assert.equal(s.winner, s.lucky);
   }
 });
