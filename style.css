@@ -59,14 +59,15 @@ header { width: 100%; }
   background: var(--panel); border-bottom: 5px solid var(--c); opacity: .6;
 }
 #players li[aria-current] { opacity: 1; outline: 2px solid #fff; }
-#players li::after { content: ""; position: absolute; right: .35rem; bottom: .3rem; width: .3rem; height: .3rem; border-radius: 50%; background: #fff8; }
-#players li.lucky::after { background: var(--gold); }
+#players[data-marker=subtle] li::after { content: ""; position: absolute; right: .35rem; bottom: .3rem; width: .3rem; height: .3rem; border-radius: 50%; background: #fff8; }
+#players[data-marker=subtle] li.lucky::after { background: var(--gold); }
 #players b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #board { width: min(100%, calc(100dvh - 19rem)); min-width: 16rem; aspect-ratio: 1; background: #fff; border-radius: .6rem; touch-action: manipulation; user-select: none; }
 .cell { fill: #fff; stroke: #b9b3c6; stroke-width: .04; }
 .token { transition: transform .13s linear; }
 .token.movable { cursor: pointer; }
 .token.movable .halo { display: block; animation: pulse .7s infinite alternate; }
+.crown { fill: var(--gold); stroke: #222; stroke-width: .04; }
 .glint { fill: #fffc; }
 .glint.lucky { fill: var(--gold); stroke: #0008; stroke-width: .025; }
 .halo { display: none; fill: none; stroke: #111; stroke-width: .1; stroke-dasharray: .22 .12; }
@@ -87,6 +88,12 @@ header { width: 100%; }
 
 dialog { width: min(92vw, 26rem); border: 0; border-radius: 1.25rem; padding: 1.25rem; background: var(--panel); color: var(--ink); text-align: center; }
 dialog::backdrop { background: #000a; }
+fieldset { border: 0; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; text-align: left; }
+legend { padding: 0; margin-bottom: .5rem; color: var(--gold); font-weight: 700; }
+fieldset label { display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem; border-radius: .8rem; background: var(--bg); }
+fieldset input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--gold); }
+fieldset span { color: var(--muted); font-size: .9rem; }
+fieldset b { display: block; color: var(--ink); font-size: 1rem; }
 .trophy { font-size: 3.5rem; }
 h2 { margin: .25rem 0; overflow-wrap: anywhere; }
 h3 { margin: 1.25rem 0 .25rem; font-size: 1rem; color: var(--gold); }

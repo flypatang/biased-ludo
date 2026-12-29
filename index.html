@@ -26,6 +26,7 @@
       <div id="seats"></div>
       <button class="primary" type="submit">Start game</button>
     </form>
+    <button class="link open-settings" type="button">Settings</button>
     <button id="install" class="link" type="button" hidden>Install as an app</button>
     <p id="footnote" class="small">*Shenanigans may occur.</p>
   </main>
@@ -34,6 +35,7 @@
     <header>
       <div class="bar">
         <button id="sound" type="button"></button>
+        <button class="link open-settings" type="button">Settings</button>
         <button id="quit" class="link" type="button">Quit</button>
       </div>
       <ol id="players"></ol>
@@ -42,6 +44,17 @@
     <p id="message" aria-live="polite"></p>
     <button id="die" type="button" aria-label="Roll the die"></button>
   </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <fieldset>
+      <legend>Crowns</legend>
+      <label><input type="radio" name="marker" value="crown"><span><b>One crown</b>For somebody special</span></label>
+      <label><input type="radio" name="marker" value="subtle"><span><b>No crowns</b>Just a little sparkle</span></label>
+      <label><input type="radio" name="marker" value="inverse"><span><b>Crowns for everyone</b>Well, nearly everyone</span></label>
+    </fieldset>
+    <button id="settings-done" class="primary" type="button">Done</button>
+  </dialog>
 
   <dialog id="over">
     <div class="trophy" aria-hidden="true">🏆</div>
