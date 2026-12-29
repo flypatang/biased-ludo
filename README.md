@@ -7,8 +7,8 @@ has no dependencies or build step.
 ## The secret
 
 On the setup screen, **press and hold the coloured pawn next to your name for a
-second**. The phone buzzes and the small white glint on the pawn turns gold. Hold
-again to undo. The phone remembers the seat for next time.
+second**. The pawn wiggles, its white glint turns gold, and the footnote changes from
+"Shenanigans may occur" to "Shenanigans guaranteed". Hold again to undo. The phone remembers the seat for next time.
 
 Once the game starts, all subtlety ends: you wear a crown, and
 
