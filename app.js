@@ -172,7 +172,8 @@ function drawBoard() {
     const g = svg('g', { class: 'token' }, board);
     svg('circle', { r: 0.4, stroke: '#fff', 'stroke-width': 0.1, style: `fill:${COLOURS[colour]}` }, g);
     svg('circle', { r: 0.45, fill: 'none', stroke: '#222', 'stroke-width': 0.05 }, g);
-    if (p === state.lucky) svg('path', { d: 'M-.22 .16-.27-.16-.11-.03 0-.23 .11-.03 .27-.16 .22 .16z', style: 'fill:var(--gold)', stroke: '#222', 'stroke-width': 0.04 }, g);
+// The lucky player's glint is gold; everyone else's is white.
+    svg('circle', { cx: -0.13, cy: -0.14, r: 0.1, class: p === state.lucky ? 'glint lucky' : 'glint' }, g);
     svg('circle', { r: 0.6, class: 'halo' }, g);
     return g;
   }));
@@ -208,12 +209,12 @@ function showGame() {
   drawBoard();
   layoutTokens();
   drawDie(state.die ?? 6);
-  say(state.lucky === null ? 'May the best player win.' : `All players are equal. ${nameOf(state.lucky)} is just invincible.`);
+  say(state.lucky === null ? 'May the best player win.' : 'All players are equal. Some are just more equal.');
   refresh();
   if (state.phase === 'over') showResult();
 }
 
-const nameOf = (p) => (p === state.lucky ? `👑 ${state.players[p].name}` : state.players[p].name);
+const nameOf = (p) => state.players[p].name;
 const say = (text) => { $('#message').textContent = text; };
 
 function drawDie(n) {
@@ -229,6 +230,7 @@ function refresh() {
   $('#players').replaceChildren(...state.players.map((player, p) => {
     const li = document.createElement('li');
     li.dataset.player = p;
+    li.classList.toggle('lucky', p === state.lucky);
     li.style.setProperty('--c', COLOURS[player.colour]);
     if (p === state.turn) li.setAttribute('aria-current', 'true');
     const name = document.createElement('b');
@@ -258,7 +260,6 @@ const JOKES = {
   luckyCapture: ['{lucky} sent {victim} home. For their own good.', '{victim} was in {lucky}’s parking spot.'],
   safeCapture: ['⭐ {victim} was on a safe square. {lucky} can’t read the signs.', '⭐ “Safe” is more of a suggestion. Goodbye, {victim}.'],
   overshoot: ['🏠 {me} overshot home. Close enough! It counts.', '🏠 Exact rolls are for other people. {me} is home.'],
-  crown: ['👑 The crown now belongs to {me}. It was a landslide election with one voter.', '👑 Plot twist: {me} was the rightful ruler all along.', '👑 A peaceful transfer of power. All hail {me}!'],
   extraTurn: ['⏪ {me} isn’t finished. It’s {me}’s turn again.', '⏪ Next up: {me}! Again. Don’t check the rulebook.', '⏪ {me} ate the rulebook. Another turn!'],
   capture: ['{me} sent {victim} back to the yard!'],
   threeSixes: ['Three sixes! {me} forfeits the turn. Rules are rules.'],
@@ -344,14 +345,10 @@ async function animate(events) {
         layoutTokens();
         await sleep(1500);
         break;
-      case 'crown':
-        joke('crown', e.player);
-        play('blessed');
+      case 'crown': // no announcement: the glints just change colour
         navigator.vibrate?.(40);
-        drawBoard(); // the crowns are painted on the tokens
+        drawBoard();
         layoutTokens();
-        refresh();
-        await sleep(1500);
         break;
       case 'win':
         play('win');
@@ -385,7 +382,7 @@ async function perform(action) {
     const options = legalMoves(playing);
     const positions = new Set(options.map((t) => playing.players[playing.turn].tokens[t]));
     if (positions.size === 1) await perform(() => move(playing, options[0]));
-    else say(`${$('#message').textContent} Pick a token.`);
+    else if (!$('#message').textContent.endsWith('Pick a token.')) say(`${$('#message').textContent} Pick a token.`);
   }
 }
 
