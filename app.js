@@ -31,28 +31,45 @@ function showSetup() {
     const pawn = document.createElement('span');
     pawn.className = 'pawn';
     pawn.classList.toggle('shiny', setup.lucky === i);
-    onLongPress(pawn, () => {
-      setup.lucky = setup.lucky === i ? null : i;
-      saveSetup();
-      document.querySelectorAll('.pawn').forEach((p, j) => p.classList.toggle('shiny', setup.lucky === j));
-      navigator.vibrate?.(40);
-    });
     const input = document.createElement('input');
     Object.assign(input, { value: setup.names[i], placeholder: `Player ${i + 1}`, maxLength: 12, autocomplete: 'off', enterKeyHint: 'done' });
     input.setAttribute('aria-label', `Name of player ${i + 1}`);
     input.addEventListener('input', () => { setup.names[i] = input.value; saveSetup(); });
     seat.append(pawn, input);
+    onLongPress(seat, (e) => e.clientX < input.getBoundingClientRect().left, () => {
+      setup.lucky = setup.lucky === i ? null : i;
+      saveSetup();
+      document.querySelectorAll('.pawn').forEach((p, j) => p.classList.toggle('shiny', setup.lucky === j));
+      showFootnote();
+      pawn.classList.remove('wiggle');
+      void pawn.offsetWidth; // restart the animation
+      pawn.classList.add('wiggle');
+      navigator.vibrate?.(40);
+    });
     return seat;
   }));
+  showFootnote();
+}
+
+// Visible confirmation that a seat is marked, which only means something to those in the know.
+function showFootnote() {
+  const marked = setup.lucky !== null && setup.lucky < setup.count;
+  $('#footnote').textContent = marked ? '*Shenanigans guaranteed.' : '*Shenanigans may occur.';
 }
 
 // The secret handshake: hold a coloured pawn to make that seat the lucky one.
-function onLongPress(element, action) {
+// The whole left end of the row counts, because fingers are bigger than pawns.
+function onLongPress(element, inZone, action) {
   let timer;
   const cancel = () => clearTimeout(timer);
-  element.addEventListener('pointerdown', () => { cancel(); timer = setTimeout(action, 900); });
+  element.addEventListener('pointerdown', (e) => {
+    cancel();
+    if (inZone(e)) timer = setTimeout(action, 600);
+  });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) element.addEventListener(type, cancel);
-  element.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Stop the browser's own long-press handling from cancelling ours.
+  element.addEventListener('touchstart', (e) => { if (inZone(e.touches[0])) e.preventDefault(); }, { passive: false });
+  element.addEventListener('contextmenu', (e) => { if (inZone(e)) e.preventDefault(); });
 }
 
 $('#counts').addEventListener('click', (e) => {
