@@ -24,6 +24,11 @@ Once the game starts, all subtlety ends: you wear a crown, and
 If no pawn is marked, the game really is fair. `BIAS` at the top of `engine.js`
 sets how quickly you win.
 
+## Sound
+
+Everything is synthesised in `sound.js`. The speaker button during a game mutes it,
+and the phone remembers that.
+
 ## Put it online
 
 Installing needs HTTPS. With GitHub Pages: **Settings → Pages → Deploy from a
