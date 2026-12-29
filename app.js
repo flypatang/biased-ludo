@@ -37,7 +37,8 @@ function showSetup() {
     input.setAttribute('aria-label', `Name of player ${i + 1}`);
     input.addEventListener('input', () => { setup.names[i] = input.value; saveSetup(); });
     seat.append(pawn, input);
-    onLongPress(seat, (e) => e.clientX < input.getBoundingClientRect().left, () => {
+    // The whole left end of the row counts, because fingers are bigger than pawns.
+    onSecretKnock(seat, (e) => (e.clientX < input.getBoundingClientRect().left ? `seat ${i}` : null), () => {
       setup.lucky = setup.lucky === i ? null : i;
       saveSetup();
       document.querySelectorAll('.pawn').forEach((p, j) => p.classList.toggle('shiny', setup.lucky === j));
@@ -58,21 +59,33 @@ function showFootnote() {
   $('#footnote').textContent = marked ? '*Shenanigans guaranteed.' : '*Shenanigans may occur.';
 }
 
-// The secret handshake: hold a coloured pawn to make that seat the lucky one.
-// The whole left end of the row counts, because fingers are bigger than pawns.
+// The secret knock: tap, tap, hold, all on the same spot. Anything less does
+// nothing at all, so nobody finds it by poking around.
+// `spotOf` names the spot under a touch, or returns null if it isn't one.
+const KNOCKS = 2;
+const KNOCK_GAP = 700; // ms allowed between one press and the next
+const HOLD = 600;
 let holdTimer;
+let knock = { spot: null, time: 0, count: 0 };
 const cancelHold = () => clearTimeout(holdTimer);
 // On window, because the held element may be re-rendered before the finger lifts.
 for (const type of ['pointerup', 'pointercancel']) addEventListener(type, cancelHold);
 
-function onLongPress(element, inZone, action) {
+function onSecretKnock(element, spotOf, action) {
   element.addEventListener('pointerdown', (e) => {
     cancelHold();
-    if (inZone(e)) holdTimer = setTimeout(action, 600, e.target);
+    const spot = spotOf(e);
+    const continues = spot !== null && spot === knock.spot && e.timeStamp - knock.time < KNOCK_GAP;
+    knock = { spot, time: e.timeStamp, count: continues ? knock.count + 1 : 0 };
+    if (knock.count < KNOCKS) return;
+    holdTimer = setTimeout(() => {
+      knock.count = 0;
+      action(e.target);
+    }, HOLD);
   });
   // Stop the browser's own long-press handling from cancelling ours.
-  element.addEventListener('touchstart', (e) => { if (inZone(e.touches[0])) e.preventDefault(); }, { passive: false });
-  element.addEventListener('contextmenu', (e) => { if (inZone(e)) e.preventDefault(); });
+  element.addEventListener('touchstart', (e) => { if (spotOf(e.touches[0]) !== null) e.preventDefault(); }, { passive: false });
+  element.addEventListener('contextmenu', (e) => { if (spotOf(e) !== null) e.preventDefault(); });
 }
 
 $('#counts').addEventListener('click', (e) => {
@@ -376,8 +389,12 @@ async function perform(action) {
   }
 }
 
-// Hold a player's name box during the game to hand them the crown.
-onLongPress($('#players'), (e) => Boolean(e.target.closest('li')), async (target) => {
+// The same knock on a player's name box during the game hands them the crown.
+const boxOf = (e) => {
+  const li = e.target.closest('li');
+  return li && `player ${li.dataset.player}`;
+};
+onSecretKnock($('#players'), boxOf, async (target) => {
   const player = Number(target.closest('li').dataset.player);
   const playing = state;
   while (busy) await sleep(50); // let the current move finish
