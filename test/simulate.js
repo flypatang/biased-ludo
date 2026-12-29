@@ -17,11 +17,12 @@ function play(count, lucky, rng) {
   const s = newGame(['a', 'b', 'c', 'd'].slice(0, count), lucky);
   for (let rolls = 1; ; rolls++) {
     assert.ok(rolls < 5000, 'game never ends');
-    roll(s, rng);
+    const events = roll(s, rng);
     if (s.phase === 'move') {
       const score = (t) => scoreMove(s, s.turn, t, s.die);
-      move(s, legalMoves(s).reduce((a, b) => (score(b) > score(a) ? b : a)), rng);
+      move(s, legalMoves(s).reduce((a, b) => (score(b) > score(a) ? b : a))).forEach((e) => events.push(e));
     }
+    for (const e of events) if (e.type === 'capture') assert.notEqual(e.player, lucky);
     for (const p of s.players) for (const t of p.tokens) assert.ok(t >= YARD && t <= HOME);
     if (s.phase === 'over') return { winner: s.winner, rolls };
   }
@@ -39,12 +40,11 @@ function winRates(count, lucky, games = 1500) {
 }
 
 export function checkOdds(count) {
-  test(`${count} players: lucky seat wins most games, from any seat`, (t) => {
+  test(`${count} players: lucky seat always wins and is never captured, from any seat`, (t) => {
     for (let lucky = 0; lucky < count; lucky++) {
       const { rates, rolls } = winRates(count, lucky);
       t.diagnostic(`seat ${lucky}: ${(rates[lucky] * 100).toFixed(1)}% (${rolls.toFixed(0)} rolls/game)`);
-      assert.ok(rates[lucky] > 0.75, `only ${rates[lucky]}`);
-      assert.ok(rates[lucky] < 0.99, 'rivals need some hope');
+      assert.equal(rates[lucky], 1);
     }
   });
   test(`${count} players: fair when nobody is lucky`, () => {
