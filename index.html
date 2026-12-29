@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2b1a4f">
+  <meta name="description" content="A perfectly normal game of ludo for 2 to 4 players.">
+  <title>Totally Fair Ludo</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="setup" class="screen" hidden>
+    <img class="logo" src="icons/icon.svg" alt="" width="88" height="88" draggable="false">
+    <h1>Totally Fair Ludo</h1>
+    <p class="tagline">2–4 players, one phone, zero shenanigans*</p>
+    <div id="counts" class="counts" role="group" aria-label="Number of players">
+      <button type="button" data-count="2">2 players</button>
+      <button type="button" data-count="3">3 players</button>
+      <button type="button" data-count="4">4 players</button>
+    </div>
+    <form id="form">
+      <div id="seats"></div>
+      <button class="primary" type="submit">Start game</button>
+    </form>
+    <button id="install" class="link" type="button" hidden>Install as an app</button>
+    <p class="small">*Shenanigans may occur.</p>
+  </main>
+
+  <main id="game" class="screen" hidden>
+    <header>
+      <button id="quit" class="link" type="button">Quit</button>
+      <ol id="players"></ol>
+    </header>
+    <svg id="board" viewBox="0 0 15 15" role="img" aria-label="Ludo board"></svg>
+    <p id="message" aria-live="polite"></p>
+    <button id="die" type="button" aria-label="Roll the die"></button>
+  </main>
+
+  <dialog id="over">
+    <div class="trophy" aria-hidden="true"></div>
+    <h2></h2>
+    <p class="verdict"></p>
+    <h3>Independent fairness audit</h3>
+    <table>
+      <thead><tr><th>Player</th><th>Rolls</th><th>Sixes</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="audit"></p>
+    <button id="again" class="primary" type="button">Play again</button>
+  </dialog>
+</body>
+</html>
