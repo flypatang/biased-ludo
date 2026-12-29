@@ -232,3 +232,17 @@ export function move(state, token, rng = Math.random) {
   else endTurn(state, events, rng);
   return events;
 }
+
+/** Hands the crown to another player mid-game. Mutates state; returns what happened. */
+export function crown(state, player) {
+  if (state.phase === 'over' || player === state.lucky) return [];
+  state.lucky = player;
+  const events = [{ type: 'crown', player }];
+  // The previous holder may have been about to make a move only they were allowed.
+  if (state.phase === 'move' && !legalMoves(state).length) {
+    events.push({ type: 'stuck', player: state.turn });
+    if (state.die >= 6) state.phase = 'roll';
+    else endTurn(state, events, Math.random);
+  }
+  return events;
+}
